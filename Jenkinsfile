@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     parameters {
-        stringParam(name: 'OS', defaultValue: 'Linux', description: 'OS ou tourne Jenkins (Linux ou Windows)')
+        string(name: 'OS', defaultValue: 'Linux', description: 'OS ou tourne Jenkins (Linux ou Windows)')
         // stringParam(name: 'DIR_PATH', defaultValue: '.', description: 'Repertoire contenant le Dockerfile')
         // stringParam(name: 'SUM_PY_PATH', defaultValue: './sum.py', description: 'Chemin vers sum.py')
         // stringParam(name: 'TEST_FILE_PATH', defaultValue: './test_variables.txt', description: 'Chemin vers test_variables.txt')
