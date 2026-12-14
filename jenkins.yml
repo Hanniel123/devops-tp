@@ -1,0 +1,23 @@
+security:
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+jenkins:
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: Admin
+          password: ${PASSWORD}
+  systemMessage: "Jenkins configured automatically by Jenkins Configuration as Code plugin\n\n"
+  globalNodeProperties:
+  - envVars:
+    env:
+      - key: CONTAINER_ID
+        value: 
+      - key: SUM_PY_PATH
+        value: 
+      - key: DIR_PATH
+        value:
+      - key: EST_FILE_PATH
+        value: 
