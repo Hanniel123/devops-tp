@@ -14,10 +14,10 @@ jenkins:
   - envVars:
     env:
       - key: CONTAINER_ID
-        value: 
+        value: ""
       - key: SUM_PY_PATH
         value: 
       - key: DIR_PATH
-        value:
-      - key: EST_FILE_PATH
+        value: 
+      - key: TEST_FILE_PATH
         value: 

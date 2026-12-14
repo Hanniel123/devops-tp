@@ -1,16 +1,20 @@
 import sys
-# Vér i f i e r si deux arg um ent s sont fou rn is
-if len ( sys. argv) != 3:
-    print( "Erreur: Deux arguments sont necessaires.")
+
+# Vérifier si deux arguments sont fournis
+if len(sys.argv) != 3:
+    print("Erreur: Deux arguments sont necessaires.")
     sys.exit(1)
-# Interprter les arguments
+
+# Interpréter les arguments
 try:
-    arg1 = float( sys. argv [1])
-    arg2 = float( sys. argv [2])
+    arg1 = float(sys.argv[1])
+    arg2 = float(sys.argv[2])
 except ValueError:
-    print( "Erreur: Les arguments doivent etre des nombres.")
+    print("Erreur: Les arguments doivent etre des nombres.")
     sys.exit(1)
-# Ca lcu ler la somme
+
+# Calculer la somme
 resultat = arg1 + arg2
-# Afficher le rsultat
+
+# Afficher le résultat
 print(resultat)
