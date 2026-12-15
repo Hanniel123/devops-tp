@@ -17,4 +17,4 @@ except ValueError:
 resultat = arg1 + arg2
 
 # Afficher le résultat
-print(resultat)
+print(round(resultat, 4))

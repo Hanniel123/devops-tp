@@ -58,39 +58,69 @@ pipeline {
                     }
                     def testLines = readFile(env.TEST_FILE_PATH).split(sep)
                     for (line in testLines) {
-                        def vars = line.split(' ')
-                        def arg1 = vars[0]
-                        def arg2 = vars[1]
-                        def expected = vars[2].toFloat()
-                        def output = ""
-                        def cmd = "docker exec ${env.CONTAINER_ID} python3 ${env.SUM_PY_PATH} ${arg1} ${arg2}"
-                        if (params.OS == 'Linux') {
-                            output = sh(script: cmd, returnStdout: true)
-                        } else {
-                            output = bat(script: cmd, returnStdout: true)
+                        if (line.trim()) { // Evite de planter sur une ligne vide
+                            def vars = line.trim().split(' ')
+                            def arg1 = vars[0]
+                            def arg2 = vars[1]
+                            def expected = vars[2].toFloat()
+                            
+                            def cmd = "docker exec ${env.CONTAINER_ID} python3 ${env.SUM_PY_PATH} ${arg1} ${arg2}"
+                            def output = ""
+                            if (params.OS == 'Linux') {
+                                output = sh(script: cmd, returnStdout: true)
+                            } else {
+                                output = bat(script: cmd, returnStdout: true)
+                            }
+                            
+                            def result = output.split(sep)[-1].trim().toFloat()
+                            if (result == expected) {
+                                echo "TEST (${arg1} + ${arg2}) PASSED"
+                            } else {
+                                error "TEST (${arg1} + ${arg2}) FAILED : attendu ${expected}, obtenu ${result}"
+                            }
                         }
-                        def result = output.split(sep)[-1].trim().toFloat()
-                        if (result == expected) {
-                            echo "TEST (${arg1} + ${arg2}) PASSED"
-                        } else {
-                            error "TEST (${arg1} + ${arg2}) FAILED"
-                        }
-
                     }
                 }
             }
         }
-
-        stage('Deploy') {
+     stage('Deploy') {
             steps {
-                echo 'Hello'
+                script {
+                    withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                        def loginCmd = "docker login -u ${USER} -p ${PASS}"
+                        def tagCmd   = "docker tag ${env.IMAGE_NAME} ${env.DOCKERHUB_USER}/${env.IMAGE_NAME}:latest"
+                        def pushCmd  = "docker push ${env.DOCKERHUB_USER}/${env.IMAGE_NAME}:latest"
+                        
+                        if (params.OS == 'Linux') {
+                            sh loginCmd
+                            sh tagCmd
+                            sh pushCmd
+                        } else {
+                            bat loginCmd
+                            bat tagCmd
+                            bat pushCmd
+                        }
+                    }
+                }
             }
         }
     }
 
-    post {
+     post {
         always {
-            echo 'Nettoyage a completer selon Etape 5'
+            script {
+                if (env.CONTAINER_ID != '') {
+                    def stopCmd = "docker stop ${env.CONTAINER_ID}"
+                    def rmCmd   = "docker rm ${env.CONTAINER_ID}"
+                    if (params.OS == 'Linux') {
+                        sh stopCmd
+                        sh rmCmd
+                    } else {
+                        bat stopCmd
+                        bat rmCmd
+                    }
+                }
+            }
         }
     }
 }
