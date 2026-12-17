@@ -46,7 +46,7 @@ pipeline {
                     if (!output || output == 'null') {
                         error "Impossible de récupérer le Container ID"
                     }
-
+                    echo "Output récupérer ${output}"
                     env.CONTAINER_ID = output.readLines()[-1].trim()
 
                     echo "Container ID : ${env.CONTAINER_ID}"
