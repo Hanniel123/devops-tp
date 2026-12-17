@@ -20,7 +20,7 @@ pipeline {
         stage('Build') {
             steps {
                 script {
-                    def cmd = "docker build -t ${env.IMAGE_NAME} \"${env.DIR_PATH}\""
+                    def cmd = "docker build -t ${env.IMAGE_NAME} ."
                     def output = ""
                     if (params.OS == 'Linux') {
                         sh cmd
