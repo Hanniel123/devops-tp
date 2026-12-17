@@ -55,15 +55,37 @@ readFile(env.TEST_FILE_PATH)
 
 `TEST_FILE_PATH` vaut `test_variables.txt`. `readFile` résout ce chemin relativement au workspace Jenkins. Le fichier doit donc être présent à la racine du workspace après le checkout Git.
 
-### 3.3. Identifiants Docker Hub
+### 3.3. Identifiant Docker Hub dans Jenkins
 
-L'étape `Deploy` attend un identifiant Jenkins de type **Username with password** nommé :
+L'étape `Deploy` attend un identifiant Jenkins de type **Username with password** dont l'ID est exactement :
 
 ```text
 dockerhub-credentials
 ```
 
-Les valeurs sont exposées au pipeline sous les noms `USER` et `PASS`.
+Pour le créer :
+
+1. Ouvrir **Manage Jenkins**.
+2. Ouvrir **Credentials**.
+3. Choisir **System**.
+4. Ouvrir **Global credentials (unrestricted)**.
+5. Cliquer sur **Add Credentials**.
+6. Configurer :
+   - **Kind** : `Username with password`
+   - **Scope** : `Global`
+   - **Username** : votre nom d'utilisateur Docker Hub
+   - **Password** : un **Personal Access Token (PAT)** Docker Hub
+   - **ID** : `dockerhub-credentials`
+   - **Description** : `Docker Hub credentials` ou une description équivalente
+7. Cliquer sur **Create**.
+
+Le champ **Password** doit contenir le PAT Docker Hub, pas le mot de passe du compte. Le PAT doit avoir une permission permettant la publication, généralement **Read & Write**.
+
+L'ID est sensible à la casse et doit être exactement `dockerhub-credentials`. Le pipeline récupère ensuite les deux valeurs sous les noms `USER` et `PASS`.
+
+> Ne placez jamais le PAT dans le `Jenkinsfile`, dans la documentation ou dans Git. Il doit rester dans le stockage des credentials Jenkins.
+
+### 3.4. Variable globale `DOCKERHUB_USER`
 
 Le pipeline attend également une variable d'environnement Jenkins globale nommée :
 
@@ -71,13 +93,62 @@ Le pipeline attend également une variable d'environnement Jenkins globale nomm�
 DOCKERHUB_USER
 ```
 
-Elle doit contenir le nom d'utilisateur Docker Hub utilisé dans le nom de l'image, par exemple :
+Pour la créer :
+
+1. Ouvrir **Manage Jenkins**.
+2. Ouvrir **System**.
+3. Dans **Global properties**, cocher **Environment variables**.
+4. Cliquer sur **Add**.
+5. Renseigner :
+   - **Name** : `DOCKERHUB_USER`
+   - **Value** : votre nom d'utilisateur Docker Hub, par exemple `josias123`
+6. Sauvegarder.
+
+Cette variable contient uniquement le nom d'utilisateur Docker Hub, pas le PAT. Avec la valeur suivante :
 
 ```text
-DOCKERHUB_USER=mon-utilisateur
+DOCKERHUB_USER=josias123
 ```
 
-Sans ces deux configurations, l'étape `Deploy` échoue.
+Le pipeline publie :
+
+```text
+josias123/sum-python-app:latest
+```
+
+La variable doit être disponible pour le job Jenkins qui exécute le pipeline. Après l'avoir ajoutée, sauvegarder puis relancer le job.
+
+### 3.5. Authentification Docker de l'utilisateur Jenkins
+
+Les credentials Jenkins sont utilisés pendant l'étape `Deploy`. Toutefois, l'étape `Build` appelle directement `docker build` avant `withCredentials`. Docker utilise alors la configuration locale de l'utilisateur qui exécute Jenkins, généralement `jenkins`.
+
+Si `docker build` renvoie une erreur telle que :
+
+```text
+401 Unauthorized: incorrect username or password
+```
+
+il faut vérifier la configuration Docker de cet utilisateur. Sur une machine Linux où Jenkins utilise l'utilisateur `jenkins`, exécuter :
+
+```bash
+sudo -u jenkins docker logout
+sudo -u jenkins docker login -u VotreNomDockerHub
+```
+
+Lors de la demande du mot de passe, saisir le **PAT Docker Hub**.
+
+Pour supprimer une ancienne authentification invalide, `docker logout` suffit parfois. Pour vérifier que l'utilisateur Jenkins peut récupérer l'image publique :
+
+```bash
+sudo -u jenkins docker pull python:3.13.0-alpine3.20
+```
+
+Cette connexion locale est distincte de l'identifiant Jenkins `dockerhub-credentials` :
+
+- `docker login` exécuté comme utilisateur `jenkins` sert notamment à la phase `Build` ;
+- `dockerhub-credentials` est utilisé par l'étape `Deploy` avec `withCredentials`.
+
+Si l'image publique est récupérée sans authentification, il est également possible d'exécuter `docker logout` comme utilisateur `jenkins`, puis de relancer le pipeline.
 
 ## 4. Variables du pipeline
 
@@ -247,6 +318,7 @@ Les valeurs doivent être séparées par des espaces et chaque ligne doit conten
 - `TEST_FILE_PATH` est relatif au workspace Jenkins. Le fichier `test_variables.txt` doit être présent à la racine du dépôt récupéré.
 - `DOCKERHUB_USER` doit être définie comme variable d'environnement Jenkins globale.
 - Le nom d'identifiant `dockerhub-credentials` doit être exactement celui attendu.
+- Les credentials Jenkins servent à l'étape `Deploy`, tandis que `docker build` utilise la configuration Docker locale de l'utilisateur Jenkins.
 - La comparaison des tests utilise des nombres flottants. Une différence de précision peut provoquer un échec si les valeurs attendues ne correspondent pas au résultat arrondi par `sum.py`.
 - Le pipeline ne définit pas de stratégie de versionnement autre que le tag `latest`.
 - Le pipeline ne vérifie pas l'authentification Docker avant la phase de publication, hormis la commande `docker login`.
@@ -265,13 +337,17 @@ Ajouter l'utilisateur Jenkins au groupe autorisé à utiliser Docker, puis redé
 
 Le fichier de tests n'est pas disponible dans le workspace. Vérifier que le checkout Git récupère bien `test_variables.txt` à la racine du dépôt, puis vérifier la valeur de `TEST_FILE_PATH`.
 
-### `No credentials found for dockerhub-credentials`
+### `Could not find credentials entry with ID 'dockerhub-credentials'`
 
-Créer dans Jenkins un identifiant **Username with password** avec cet identifiant exact.
+Créer dans **Manage Jenkins → Credentials → System → Global credentials** un identifiant **Username with password** avec l'ID exact `dockerhub-credentials`.
+
+### `401 Unauthorized: incorrect username or password`
+
+La configuration Docker locale de l'utilisateur Jenkins contient probablement un ancien identifiant invalide. Exécuter `docker logout` puis `docker login` comme utilisateur `jenkins`, en utilisant un PAT Docker Hub.
 
 ### `DOCKERHUB_USER` est vide
 
-Définir `DOCKERHUB_USER` comme variable d'environnement globale Jenkins.
+Définir `DOCKERHUB_USER` dans **Manage Jenkins → System → Global properties → Environment variables**.
 
 ### Le conteneur reste actif après le pipeline
 
