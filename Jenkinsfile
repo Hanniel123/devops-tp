@@ -36,15 +36,20 @@ pipeline {
                 script {
                     def cmd = "docker run -d ${env.IMAGE_NAME}"
                     def output = ""
-                    def sep = '\n'
+
                     if (params.OS == 'Linux') {
-                        output = sh(script: cmd, returnStdout: true)
+                        output = sh(script: cmd, returnStdout: true).trim()
                     } else {
-                        output = bat(script: cmd, returnStdout: true)
-                        sep = '\r?\n'
+                        output = bat(script: cmd, returnStdout: true).trim()
                     }
-                    def lines = output.split(sep)
-                    env.CONTAINER_ID = lines[-1].trim()
+
+                    if (!output || output == 'null') {
+                        error "Impossible de récupérer le Container ID"
+                    }
+
+                    env.CONTAINER_ID = output.readLines()[-1].trim()
+
+                    echo "Container ID : ${env.CONTAINER_ID}"
                 }
             }
         }
@@ -106,19 +111,14 @@ pipeline {
         }
     }
 
-     post {
+    post {
         always {
             script {
-                if (env.CONTAINER_ID != '') {
-                    def stopCmd = "docker stop ${env.CONTAINER_ID}"
-                    def rmCmd   = "docker rm ${env.CONTAINER_ID}"
-                    if (params.OS == 'Linux') {
-                        sh stopCmd
-                        sh rmCmd
-                    } else {
-                        bat stopCmd
-                        bat rmCmd
-                    }
+                if (env.CONTAINER_ID?.trim() && env.CONTAINER_ID != 'null') {
+                    sh(script: "docker stop ${env.CONTAINER_ID}", returnStatus: true)
+                    sh(script: "docker rm ${env.CONTAINER_ID}", returnStatus: true)
+                } else {
+                    echo "Aucun conteneur valide à nettoyer."
                 }
             }
         }
