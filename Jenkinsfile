@@ -4,9 +4,6 @@ pipeline {
 
     parameters {
         string(name: 'OS', defaultValue: 'Linux', description: 'OS ou tourne Jenkins (Linux ou Windows)')
-        // stringParam(name: 'DIR_PATH', defaultValue: '.', description: 'Repertoire contenant le Dockerfile')
-        // stringParam(name: 'SUM_PY_PATH', defaultValue: './sum.py', description: 'Chemin vers sum.py')
-        // stringParam(name: 'TEST_FILE_PATH', defaultValue: './test_variables.txt', description: 'Chemin vers test_variables.txt')
     }
 
     environment {
@@ -32,24 +29,6 @@ pipeline {
             }
         }
 
-        stage('Docker Diagnostic') {
-            steps {
-                sh '''
-                    echo "=== USER ==="
-                    whoami
-
-                    echo "=== GROUPS ==="
-                    id
-
-                    echo "=== SOCKET ==="
-                    ls -l /var/run/docker.sock
-
-                    echo "=== DOCKER ==="
-                    docker info
-                '''
-            }
-        }
-
         stage('Run') {
             steps {
                 script {
@@ -60,7 +39,7 @@ pipeline {
 
                     echo "Output : ${containerId}"
 
-                    env.CONTAINER_ID = "${containerId}"
+                    CONTAINER_ID = "${containerId}"
 
                     echo "Container ID après affectation : ${env.CONTAINER_ID}"
                 }
