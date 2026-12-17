@@ -46,7 +46,7 @@ pipeline {
                     if (!output || output == 'null') {
                         error "Impossible de récupérer le Container ID"
                     }
-                    // echo "Output récupérer ${output}"
+                    echo "Output récupéré ${output}"
                     env.CONTAINER_ID = output
 
                     echo "Container ID : ${env.CONTAINER_ID}"
