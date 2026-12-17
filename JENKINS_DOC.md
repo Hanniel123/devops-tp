@@ -53,13 +53,7 @@ Le dépôt doit être disponible sur l'agent Jenkins. Le pipeline lit le fichier
 readFile(env.TEST_FILE_PATH)
 ```
 
-`TEST_FILE_PATH` vaut `/app/test_variables.txt`. Cela signifie que, sur l'agent Jenkins, le fichier doit être accessible à cet emplacement absolu. Avec une installation Jenkins standard, il peut être nécessaire d'ajuster cette variable pour utiliser le chemin du workspace, par exemple :
-
-```groovy
-TEST_FILE_PATH = "${WORKSPACE}/test_variables.txt"
-```
-
-La valeur doit être adaptée à l'environnement réel de Jenkins.
+`TEST_FILE_PATH` vaut `test_variables.txt`. `readFile` résout ce chemin relativement au workspace Jenkins. Le fichier doit donc être présent à la racine du workspace après le checkout Git.
 
 ### 3.3. Identifiants Docker Hub
 
@@ -95,7 +89,7 @@ Les variables d'environnement définies dans `Jenkinsfile` sont :
 | `CONTAINER_ID` | vide au départ | Identifiant du conteneur lancé |
 | `DIR_PATH` | `/app` | Répertoire de travail dans l'image |
 | `SUM_PY_PATH` | `/app/sum.py` | Chemin du script dans le conteneur |
-| `TEST_FILE_PATH` | `/app/test_variables.txt` | Fichier de cas de test lu par Jenkins |
+| `TEST_FILE_PATH` | `test_variables.txt` | Fichier de cas de test lu par Jenkins |
 
 `DIR_PATH` est déclaré mais n'est pas utilisé directement par le pipeline.
 
@@ -251,7 +245,7 @@ Les valeurs doivent être séparées par des espaces et chaque ligne doit conten
 ## 8. Limites et points d'attention
 
 - Le pipeline est conçu principalement pour Linux. Les étapes `Run` et `post` utilisent `sh` même avec `OS` différent de `Linux`.
-- `TEST_FILE_PATH` est une adresse absolue `/app/test_variables.txt`. Elle doit correspondre à l'emplacement réel du fichier sur l'agent Jenkins.
+- `TEST_FILE_PATH` est relatif au workspace Jenkins. Le fichier `test_variables.txt` doit être présent à la racine du dépôt récupéré.
 - `DOCKERHUB_USER` doit être définie comme variable d'environnement Jenkins globale.
 - Le nom d'identifiant `dockerhub-credentials` doit être exactement celui attendu.
 - La comparaison des tests utilise des nombres flottants. Une différence de précision peut provoquer un échec si les valeurs attendues ne correspondent pas au résultat arrondi par `sum.py`.
@@ -268,9 +262,9 @@ Docker n'est pas installé sur l'agent Jenkins ou l'utilisateur Jenkins ne peut 
 
 Ajouter l'utilisateur Jenkins au groupe autorisé à utiliser Docker, puis redémarrer le service Jenkins ou l'agent.
 
-### `No such file or directory: /app/test_variables.txt`
+### `No such file or directory: test_variables.txt`
 
-Le fichier de tests n'est pas disponible à l'emplacement déclaré. Ajuster `TEST_FILE_PATH` pour pointer vers le fichier du workspace.
+Le fichier de tests n'est pas disponible dans le workspace. Vérifier que le checkout Git récupère bien `test_variables.txt` à la racine du dépôt, puis vérifier la valeur de `TEST_FILE_PATH`.
 
 ### `No credentials found for dockerhub-credentials`
 
