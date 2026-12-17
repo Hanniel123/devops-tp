@@ -31,6 +31,24 @@ pipeline {
             }
         }
 
+        stage('Docker Diagnostic') {
+            steps {
+                sh '''
+                    echo "=== USER ==="
+                    whoami
+
+                    echo "=== GROUPS ==="
+                    id
+
+                    echo "=== SOCKET ==="
+                    ls -l /var/run/docker.sock
+
+                    echo "=== DOCKER ==="
+                    docker info
+                '''
+            }
+        }
+
         stage('Run') {
             steps {
                 script {
