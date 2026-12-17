@@ -86,7 +86,6 @@ Les variables d'environnement définies dans `Jenkinsfile` sont :
 | Variable | Valeur | Rôle |
 |---|---|---|
 | `IMAGE_NAME` | `sum-python-app` | Nom local de l'image Docker |
-| `CONTAINER_ID` | vide au départ | Identifiant du conteneur lancé |
 | `DIR_PATH` | `/app` | Répertoire de travail dans l'image |
 | `SUM_PY_PATH` | `/app/sum.py` | Chemin du script dans le conteneur |
 | `TEST_FILE_PATH` | `test_variables.txt` | Fichier de cas de test lu par Jenkins |
@@ -120,7 +119,7 @@ Le pipeline lance un conteneur en arrière-plan :
 docker run -d sum-python-app
 ```
 
-La sortie standard de cette commande est l'identifiant du conteneur. Jenkins le récupère avec `returnStdout`, le nettoie avec `trim()` et le mémorise dans `CONTAINER_ID`.
+La sortie standard de cette commande est l'identifiant du conteneur. Jenkins le récupère avec `returnStdout`, le nettoie avec `trim()` et le mémorise dans la variable pipeline `containerId`.
 
 Cette étape utilise actuellement `sh`, même lorsque `OS` vaut une autre valeur que `Linux`.
 
@@ -143,7 +142,7 @@ Exemple :
 Pour chaque ligne, le pipeline exécute dans le conteneur :
 
 ```bash
-docker exec <CONTAINER_ID> python3 /app/sum.py <argument1> <argument2>
+docker exec <containerId> python3 /app/sum.py <argument1> <argument2>
 ```
 
 Le résultat affiché par `sum.py` est converti en nombre flottant puis comparé au résultat attendu. Le test est considéré comme réussi lorsque les deux valeurs sont égales.
@@ -195,8 +194,8 @@ La publication produit donc une image dont le nom complet est :
 La section `post { always { ... } }` tente toujours de nettoyer le conteneur :
 
 ```bash
-docker stop <CONTAINER_ID>
-docker rm <CONTAINER_ID>
+docker stop <containerId>
+docker rm <containerId>
 ```
 
 Les commandes utilisent `returnStatus: true`, donc une erreur de nettoyage ne remplace pas le statut principal du pipeline.
@@ -276,4 +275,4 @@ Définir `DOCKERHUB_USER` comme variable d'environnement globale Jenkins.
 
 ### Le conteneur reste actif après le pipeline
 
-Vérifier que `CONTAINER_ID` a bien été affecté dans l'étape `Run`, puis vérifier les logs de la section `post`. Sur Windows, adapter les commandes de nettoyage de `sh` vers `bat`.
+Vérifier que `containerId` a bien été affecté dans l'étape `Run`, puis vérifier les logs de la section `post`. Sur Windows, adapter les commandes de nettoyage de `sh` vers `bat`.

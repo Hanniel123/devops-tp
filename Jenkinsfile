@@ -1,3 +1,5 @@
+def containerId = ''
+
 pipeline {
     agent any
 
@@ -7,10 +9,9 @@ pipeline {
 
     environment {
         IMAGE_NAME   = 'sum-python-app'
-        CONTAINER_ID = ''
         DIR_PATH = '/app'
         SUM_PY_PATH = '/app/sum.py'
-        TEST_FILE_PATH = '/app/test_variables.txt'
+        TEST_FILE_PATH = 'test_variables.txt'
     }
 
     stages {
@@ -31,16 +32,14 @@ pipeline {
         stage('Run') {
             steps {
                 script {
-                    def containerId = sh(
+                    containerId = sh(
                         script: "docker run -d ${env.IMAGE_NAME}",
                         returnStdout: true
                     ).trim()
 
                     echo "Output : ${containerId}"
 
-                    env.CONTAINER_ID = containerId
-
-                    echo "Container ID après affectation : ${env.CONTAINER_ID}"
+                    echo "Container ID après affectation : ${containerId}"
                 }
             }
         }
@@ -60,7 +59,7 @@ pipeline {
                             def arg2 = vars[1]
                             def expected = vars[2].toFloat()
                             
-                            def cmd = "docker exec ${env.CONTAINER_ID} python3 ${env.SUM_PY_PATH} ${arg1} ${arg2}"
+                            def cmd = "docker exec ${containerId} python3 ${env.SUM_PY_PATH} ${arg1} ${arg2}"
                             def output = ""
                             if (params.OS == 'Linux') {
                                 output = sh(script: cmd, returnStdout: true)
@@ -105,9 +104,9 @@ pipeline {
     post {
         always {
             script {
-                if (env.CONTAINER_ID?.trim() && env.CONTAINER_ID != 'null') {
-                    sh(script: "docker stop ${env.CONTAINER_ID}", returnStatus: true)
-                    sh(script: "docker rm ${env.CONTAINER_ID}", returnStatus: true)
+                if (containerId?.trim() && containerId != 'null') {
+                    sh(script: "docker stop ${containerId}", returnStatus: true)
+                    sh(script: "docker rm ${containerId}", returnStatus: true)
                 } else {
                     echo "Aucun conteneur valide à nettoyer."
                 }
