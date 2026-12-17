@@ -34,22 +34,16 @@ pipeline {
         stage('Run') {
             steps {
                 script {
-                    def cmd = "docker run -d ${env.IMAGE_NAME}"
-                    def output = ""
+                    def output = sh(
+                        script: "docker run -d ${env.IMAGE_NAME}",
+                        returnStdout: true
+                    ).trim()
 
-                    if (params.OS == 'Linux') {
-                        output = sh(script: cmd, returnStdout: true).trim()
-                    } else {
-                        output = bat(script: cmd, returnStdout: true).trim()
-                    }
+                    echo "Output : ${output}"
 
-                    if (!output || output == 'null') {
-                        error "Impossible de récupérer le Container ID"
-                    }
-                    echo "Output récupéré ${output}"
-                    env.CONTAINER_ID = output
+                    env.CONTAINER_ID = "${output}"
 
-                    echo "Container ID : ${env.CONTAINER_ID}"
+                    echo "Container ID après affectation : ${env.CONTAINER_ID}"
                 }
             }
         }
