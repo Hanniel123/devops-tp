@@ -1,3 +1,4 @@
+def containerId = ''
 pipeline {
     agent any
 
@@ -52,14 +53,14 @@ pipeline {
         stage('Run') {
             steps {
                 script {
-                    def output = sh(
+                    containerId = sh(
                         script: "docker run -d ${env.IMAGE_NAME}",
                         returnStdout: true
                     ).trim()
 
-                    echo "Output : ${output}"
+                    echo "Output : ${containerId}"
 
-                    env.CONTAINER_ID = "${output}"
+                    env.CONTAINER_ID = "${containerId}"
 
                     echo "Container ID après affectation : ${env.CONTAINER_ID}"
                 }
